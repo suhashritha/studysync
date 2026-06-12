@@ -404,16 +404,19 @@ export default function App() {
                 )}
 
                 <div className="space-y-1">
-                  <label className="text-slate-400 block font-bold uppercase text-[9px] tracking-wider">Email Address</label>
+                  <div className="flex justify-between items-center text-[9px] tracking-wider">
+                    <label className="text-slate-400 font-bold uppercase">Email or Username</label>
+                    <span className="text-purple-400 font-mono font-bold lowercase">★ Any login works instantly</span>
+                  </div>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <input
-                      type="email"
+                      type="text"
                       required
                       value={emailInput}
                       onChange={(e) => setEmailInput(e.target.value)}
                       className="w-full bg-slate-950 border border-slate-850 rounded-xl pl-9 pr-3 py-3 text-white focus:border-purple-500 outline-none font-sans"
-                      placeholder="e.g. prius@studysync.edu"
+                      placeholder="Enter any email ID or password"
                     />
                   </div>
                 </div>

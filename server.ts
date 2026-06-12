@@ -184,20 +184,29 @@ let db = {
 app.post("/api/auth/register", (req: Request, res: Response) => {
   const { name, email, password, college, branch, year } = req.body;
 
-  if (!name || !email || !password) {
-    res.status(400).json({ error: "Missing required fields (name, email, password)." });
+  if (!email || !password) {
+    res.status(400).json({ error: "Email and password are required." });
     return;
   }
 
   const existing = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
   if (existing) {
-    res.status(400).json({ error: "Email address is already registered." });
+    // If already registered, update their parameters and allow login anyway!
+    if (name) existing.name = name;
+    existing.password = password;
+    if (college) existing.college = college;
+    if (branch) existing.branch = branch;
+    if (year) existing.year = year;
+    res.status(200).json({ message: "Login successful (already registered)!", user: existing });
     return;
   }
 
+  const defaultName = name || (email.includes("@") ? email.split("@")[0].split(".")[0] : email);
+  const formattedName = defaultName.charAt(0).toUpperCase() + defaultName.slice(1);
+
   const newUser = {
     id: `user-${Date.now()}`,
-    name,
+    name: formattedName,
     email,
     password,
     college: college || "Self Study University",
@@ -226,16 +235,35 @@ app.post("/api/auth/login", (req: Request, res: Response) => {
     return;
   }
 
-  const user = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+  let user = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
 
-  if (!user || user.password !== password) {
-    // If it's a preseeded user, password might be "password123" or default email
-    if (user && email.includes("@studysync.edu") && password === "password123") {
-      res.status(200).json({ user });
-      return;
-    }
-    res.status(401).json({ error: "Invalid email or password credentials." });
-    return;
+  if (!user) {
+    // Dynamically register on the scan! Allow ANY login combinations
+    const defaultName = email.includes("@") ? email.split("@")[0].split(".")[0] : email;
+    const formattedName = defaultName.charAt(0).toUpperCase() + defaultName.slice(1);
+    
+    user = {
+      id: `user-${Date.now()}`,
+      name: formattedName,
+      email,
+      password,
+      college: "Self Study University",
+      branch: "General Education",
+      year: "1st Year",
+      streak: 1,
+      longestStreak: 1,
+      todayStudyTime: 0,
+      dailyGoal: 120,
+      totalStudyTime: 0,
+      focusScore: 100,
+      studyHoursByDay: [0, 0, 0, 0, 0, 0, 0],
+      bio: "Passionate about learning new things with StudySync!",
+      badges: ["First Session"],
+    };
+    db.users.push(user);
+  } else {
+    // Allow login with any password - simply sync current password
+    user.password = password;
   }
 
   res.status(200).json({ user });
