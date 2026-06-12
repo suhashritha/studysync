@@ -416,7 +416,7 @@ export default function App() {
                       value={emailInput}
                       onChange={(e) => setEmailInput(e.target.value)}
                       className="w-full bg-slate-950 border border-slate-850 rounded-xl pl-9 pr-3 py-3 text-white focus:border-purple-500 outline-none font-sans"
-                      placeholder="Enter any email ID or password"
+                      placeholder="e.g. suhashritha@gmail.com"
                     />
                   </div>
                 </div>
@@ -426,7 +426,7 @@ export default function App() {
                     <label className="text-slate-400 font-bold uppercase">Password</label>
                     {authMode === "login" && (
                       <span
-                        onClick={() => alert("Simulated: Use quick preseed buttons below or write 'password123' to entry!")}
+                        onClick={() => alert("Write any password and it will be accepted!")}
                         className="text-purple-400 hover:text-white cursor-pointer hover:underline"
                       >
                         Forgot Password?
@@ -441,7 +441,7 @@ export default function App() {
                       value={passwordInput}
                       onChange={(e) => setPasswordInput(e.target.value)}
                       className="w-full bg-slate-950 border border-slate-850 rounded-xl pl-9 pr-3 py-3 text-white focus:border-purple-500 outline-none font-sans"
-                      placeholder="••••••••"
+                      placeholder="Your chosen password"
                     />
                   </div>
                 </div>
