@@ -5,7 +5,7 @@ import {
   ChevronRight, Calendar, UserCheck, Play, ArrowRight, Mail, Lock, User, Info, Smartphone, Eye 
 } from "lucide-react";
 import { User as UserType } from "./types";
-import { loginUser, registerUser, trackStudyTrack } from "./studyService";
+import { trackStudyTrack } from "./studyService";
 import LandingPage from "./components/LandingPage";
 import StudyTimer from "./components/StudyTimer";
 import FocusModeOverlay from "./components/FocusModeOverlay";
@@ -26,50 +26,41 @@ const PRESEED_NOTIFICATIONS = [
   { id: "notif-3", title: "Milestone Accomplished", desc: "Congratulations! You unlocked the 'Consistent Master' tier reward.", timestamp: "Yesterday", read: true }
 ];
 
-const defaultGuestUser: UserType = {
-  id: "guest-user",
-  name: "Guest Student",
-  email: "guest@studysync.edu",
-  college: "Guest Academy",
-  branch: "Cognitive Science",
-  year: "Guest Explorer",
+const defaultStudentUser: UserType = {
+  id: "student-user",
+  name: "Focused Student",
+  email: "student@studysync.edu",
+  college: "Stanford University",
+  branch: "Computer Science",
+  year: "3rd Year",
   streak: 3,
   longestStreak: 5,
   todayStudyTime: 15,
-  dailyGoal: 45,
+  dailyGoal: 120,
   totalStudyTime: 120,
   focusScore: 85,
   studyHoursByDay: [10, 20, 15, 30, 10, 15, 20],
-  bio: "Watching StudySync workspace as a guest viewer. Register to save persistent metrics!",
+  bio: "Focused on mastering machine learning and algorithmic principles inside my custom learning session. Consistent days ahead!",
   badges: ["First Session"],
-  isGuest: true
+  isGuest: false
 };
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState<UserType | null>(() => {
+  const [currentUser, setCurrentUser] = useState<UserType>(() => {
     const savedUser = localStorage.getItem("studysync_user");
     if (savedUser) {
       try {
         return JSON.parse(savedUser);
       } catch (e) {
-        // Fallback to guest
+        // Fallback
       }
     }
-    return defaultGuestUser;
+    return defaultStudentUser;
   });
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
-  const [showLanding, setShowLanding] = useState<boolean>(false);
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [showLanding, setShowLanding] = useState<boolean>(() => {
+    return localStorage.getItem("studysync_visited") !== "true";
+  });
   const [activeTab, setActiveTab] = useState<string>("dashboard");
-
-  // Authentication states
-  const [emailInput, setEmailInput] = useState<string>("");
-  const [passwordInput, setPasswordInput] = useState<string>("");
-  const [fullNameInput, setFullNameInput] = useState<string>("");
-  const [collegeInput, setCollegeInput] = useState<string>("");
-  const [branchInput, setBranchInput] = useState<string>("Computer Science");
-  const [yearInput, setYearInput] = useState<string>("3rd Year");
-  const [authError, setAuthError] = useState<string | null>(null);
 
   // Focus Cabin overlay state
   const [isFocusOverlayActive, setIsFocusOverlayActive] = useState<boolean>(false);
@@ -94,78 +85,9 @@ export default function App() {
     localStorage.setItem("studysync_user", JSON.stringify(user));
   };
 
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    try {
-      const user = await loginUser(emailInput, passwordInput);
-      saveUserSession(user);
-      setIsLoggedIn(true);
-      setShowLanding(false);
-      setActiveTab("dashboard");
-      
-      // Seed initial notification
-      addNotification("Welcome back!", `StudySync dashboard loaded. Complete your ${user.dailyGoal}m daily study target today!`);
-    } catch (err: any) {
-      setAuthError(err.message || "Login credentials unauthorized.");
-    }
-  };
-
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    try {
-      const user = await registerUser({
-        name: fullNameInput,
-        email: emailInput,
-        password: passwordInput,
-        college: collegeInput,
-        branch: branchInput,
-        year: yearInput,
-      });
-      saveUserSession(user);
-      setIsLoggedIn(true);
-      setShowLanding(false);
-      setActiveTab("dashboard");
-
-      addNotification("Account Activated!", "Welcome to StudySync. Draft notes, organize doubts, and launch focus Pomodoros!");
-    } catch (err: any) {
-      setAuthError(err.message);
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("studysync_user");
-    setCurrentUser(null);
-    setIsLoggedIn(false);
-    setShowLanding(true);
-    setAuthMode("login");
-  };
-
-  const handleEnterGuestMode = () => {
-    const guestUser: UserType = {
-      id: "guest-user",
-      name: "Guest Student",
-      email: "guest@studysync.edu",
-      college: "Guest Academy",
-      branch: "Cognitive Science",
-      year: "Guest Explorer",
-      streak: 3,
-      longestStreak: 5,
-      todayStudyTime: 15,
-      dailyGoal: 45,
-      totalStudyTime: 120,
-      focusScore: 85,
-      studyHoursByDay: [10, 20, 15, 30, 10, 15, 20],
-      bio: "Watching StudySync workspace as a guest viewer. Register to save persistent metrics!",
-      badges: ["First Session"],
-      isGuest: true
-    };
-    saveUserSession(guestUser);
-    setIsLoggedIn(true);
+  const handleGetStarted = () => {
+    localStorage.setItem("studysync_visited", "true");
     setShowLanding(false);
-    setActiveTab("dashboard");
-    addNotification("Guest session loaded!", "You are exploring in Guest Mode. Stream pomodoros or explore notebooks!");
   };
 
   const addNotification = (title: string, desc: string) => {
@@ -188,56 +110,23 @@ export default function App() {
   const handleExitFocusOverlay = async (achievedMinutes: number, focusScore: number) => {
     setIsFocusOverlayActive(false);
     if (currentUser) {
-      if (currentUser.isGuest) {
-        const localUpdated = {
-          ...currentUser,
-          todayStudyTime: currentUser.todayStudyTime + achievedMinutes,
-          totalStudyTime: currentUser.totalStudyTime + achievedMinutes,
-          focusScore: Math.round((currentUser.focusScore + focusScore) / 2),
-        };
-        saveUserSession(localUpdated);
-        addNotification(`Session Registered: +${achievedMinutes} mins!`, `Logged with Focus Score ${focusScore}%. Keep consistent!`);
-        return;
-      }
-      try {
-        // Track stats to server
-        const updated = await trackStudyTrack(currentUser.id, achievedMinutes, focusScore);
-        saveUserSession(updated);
+      const localUpdated = {
+        ...currentUser,
+        todayStudyTime: currentUser.todayStudyTime + achievedMinutes,
+        totalStudyTime: currentUser.totalStudyTime + achievedMinutes,
+        focusScore: Math.round((currentUser.focusScore + focusScore) / 2),
+      };
+      saveUserSession(localUpdated);
+      addNotification(`Session Registered: +${achievedMinutes} mins!`, `Logged with Focus Score ${focusScore}%. Keep consistent!`);
 
-        // Notify achievements
-        addNotification(`Session Registered: +${achievedMinutes} mins!`, `Logged with Focus Score ${focusScore}%. Keep consistent!`);
-
-        // Trigger milestone alerts depending on total study minutes
-        if (updated.totalStudyTime >= 300) {
-          addNotification("🏆 Badge Unlocked!", "You unlocked '5 Hours Studied'. Keep it up!");
-        }
-      } catch (err) {
-        // Fallback profile logging
-        const localUpdated = {
-          ...currentUser,
-          todayStudyTime: currentUser.todayStudyTime + achievedMinutes,
-          totalStudyTime: currentUser.totalStudyTime + achievedMinutes,
-          focusScore: Math.round((currentUser.focusScore + focusScore) / 2),
-        };
-        saveUserSession(localUpdated);
+      if (localUpdated.totalStudyTime >= 300) {
+        addNotification("🏆 Badge Unlocked!", "You unlocked '5 Hours Studied'. Keep it up!");
       }
     }
   };
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  };
-
-  // Preseed fill credentials convenience buttons for quick visual play
-  const injectPreseedCredentials = (index: number) => {
-    setAuthMode("login");
-    if (index === 1) {
-      setEmailInput("alex@studysync.edu");
-      setPasswordInput("password123");
-    } else {
-      setEmailInput("priya@studysync.edu");
-      setPasswordInput("password123");
-    }
   };
 
   // Determine active color backdrop tags depending on rewards unlocked skin selection
@@ -272,8 +161,8 @@ export default function App() {
             <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-purple-500 to-blue-500 animate-pulse"></span>
             <h1
               onClick={() => {
-                if (isLoggedIn) setActiveTab("dashboard");
-                else setShowLanding(true);
+                if (!showLanding) setActiveTab("dashboard");
+                else handleGetStarted();
               }}
               className="text-lg font-black font-sans tracking-widest text-white uppercase cursor-pointer select-none"
             >
@@ -283,16 +172,16 @@ export default function App() {
 
           <div className="flex items-center gap-4">
             
-            {showLanding && !isLoggedIn && (
+            {showLanding && (
               <button
-                onClick={() => { setShowLanding(false); setAuthMode("login"); }}
+                onClick={handleGetStarted}
                 className="text-xs px-4 py-2.5 rounded-xl bg-white text-black hover:bg-slate-200 font-extrabold cursor-pointer transition-all uppercase tracking-wider"
               >
                 Launch Console
               </button>
             )}
 
-            {!showLanding && !isLoggedIn && (
+            {!showLanding && (
               <button
                 onClick={() => setShowLanding(true)}
                 className="text-xs font-bold text-slate-400 hover:text-white transition-colors"
@@ -301,12 +190,15 @@ export default function App() {
               </button>
             )}
 
-            {isLoggedIn && currentUser && (
+            {currentUser && (
               <>
                 {/* Gold streak indicator */}
                 <div
                   className="flex items-center gap-1.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 py-1.5 px-3.5 rounded-full text-xs font-bold font-mono hover:scale-105 transition-transform cursor-pointer"
-                  onClick={() => setActiveTab("rewards")}
+                  onClick={() => {
+                    setActiveTab("rewards");
+                    setShowLanding(false);
+                  }}
                   title={`Active Consistency Streak: ${currentUser.streak} days`}
                 >
                   <Flame className="w-4 h-4 fill-yellow-500 text-yellow-500 animate-pulse" />
@@ -347,7 +239,7 @@ export default function App() {
                         <div className="space-y-2.5 max-h-[220px] overflow-y-auto pt-1">
                           {notifications.map((n) => (
                             <div key={n.id} className={`p-3 rounded-xl border flex flex-col gap-1 transition-all ${n.read ? "bg-black/40 border-transparent" : "bg-purple-950/20 border-purple-500/25"}`}>
-                              <span className="font-extrabold text-slate-200">{n.title}</span>
+                              <span className="font-extrabold text-slate-100">{n.title}</span>
                               <p className="text-slate-400 text-[11px] font-sans leading-relaxed">{n.desc}</p>
                               <span className="text-[9px] text-slate-500 block text-right mt-1 font-mono tracking-tighter">{n.timestamp}</span>
                             </div>
@@ -357,15 +249,6 @@ export default function App() {
                     )}
                   </AnimatePresence>
                 </div>
-
-                {/* LogOut action icon */}
-                <button
-                  onClick={handleLogout}
-                  className="p-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-slate-400 hover:text-red-400 hover:bg-white/[0.05] transition-all cursor-pointer"
-                  title="Logout Session"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
               </>
             )}
 
@@ -378,213 +261,17 @@ export default function App() {
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:px-8">
         
         {/* VIEW 1: LANDING PAGE */}
-        {showLanding && !isLoggedIn && (
+        {showLanding && (
           <LandingPage
-            onGetStarted={() => { setShowLanding(false); setAuthMode("login"); }}
-            onJoinGroup={() => { setShowLanding(false); setAuthMode("login"); }}
-            onGuestMode={handleEnterGuestMode}
+            onGetStarted={handleGetStarted}
+            onJoinGroup={handleGetStarted}
+            onGuestMode={handleGetStarted}
           />
         )}
 
-        {/* VIEW 2: AUTH MODES */}
-        {!showLanding && !isLoggedIn && (
-          <div className="py-12 flex flex-col items-center justify-center max-w-md mx-auto relative">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-purple-600/10 rounded-full blur-3xl -z-10" />
-
-            <div className="w-full bg-slate-900 border border-slate-800 p-8 rounded-3xl shadow-2xl space-y-6">
-              
-              <div className="text-center space-y-2">
-                <span className="text-xs font-mono text-purple-400 font-bold uppercase tracking-widest block">Welcome study partner</span>
-                <h2 className="text-2xl font-bold font-display text-white">
-                  {authMode === "login" ? "Sign In to StudySync" : "Create Student Account"}
-                </h2>
-                <p className="text-xs text-slate-500 font-sans">Assemble study blocks, preserve consistency logs, and train focus habits.</p>
-              </div>
-
-              {authError && (
-                <div className="p-3 bg-red-950/20 border border-red-900/60 text-red-400 rounded-xl text-xs flex items-center gap-2">
-                  <Info className="w-4.5 h-4.5 shrink-0" />
-                  <span>{authError}</span>
-                </div>
-              )}
-
-              {/* AUTHENTICATION INPUT FORM */}
-              <form onSubmit={authMode === "login" ? handleLoginSubmit : handleRegisterSubmit} className="space-y-4 text-xs font-medium">
-                
-                {authMode === "register" && (
-                  <div className="space-y-1">
-                    <label className="text-slate-400 block font-bold uppercase text-[9px] tracking-wider">Full Name</label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                      <input
-                        type="text"
-                        required
-                        value={fullNameInput}
-                        onChange={(e) => setFullNameInput(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-850 rounded-xl pl-9 pr-3 py-3 text-white focus:border-purple-500 outline-none font-sans"
-                        placeholder="e.g. Prius Rivera"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center text-[9px] tracking-wider">
-                    <label className="text-slate-400 font-bold uppercase">Email or Username</label>
-                    <span className="text-purple-400 font-mono font-bold lowercase">★ Any login works instantly</span>
-                  </div>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                    <input
-                      type="text"
-                      required
-                      value={emailInput}
-                      onChange={(e) => setEmailInput(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-850 rounded-xl pl-9 pr-3 py-3 text-white focus:border-purple-500 outline-none font-sans"
-                      placeholder="e.g. suhashritha@gmail.com"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center text-[9px] tracking-wider">
-                    <label className="text-slate-400 font-bold uppercase">Password</label>
-                    {authMode === "login" && (
-                      <span
-                        onClick={() => alert("Write any password and it will be accepted!")}
-                        className="text-purple-400 hover:text-white cursor-pointer hover:underline"
-                      >
-                        Forgot Password?
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                    <input
-                      type="password"
-                      required
-                      value={passwordInput}
-                      onChange={(e) => setPasswordInput(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-850 rounded-xl pl-9 pr-3 py-3 text-white focus:border-purple-500 outline-none font-sans"
-                      placeholder="Your chosen password"
-                    />
-                  </div>
-                </div>
-
-                {authMode === "register" && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-slate-400 block font-bold uppercase text-[9px] tracking-wider">College Name</label>
-                      <input
-                        type="text"
-                        required
-                        value={collegeInput}
-                        onChange={(e) => setCollegeInput(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-3 text-white focus:border-purple-500 outline-none font-sans"
-                        placeholder="e.g. Stanford University"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-slate-400 block font-bold uppercase text-[9px] tracking-wider">Branch Track</label>
-                      <input
-                        type="text"
-                        required
-                        value={branchInput}
-                        onChange={(e) => setBranchInput(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-3 text-white focus:border-purple-500 outline-none font-sans"
-                        placeholder="e.g. CS / Engineering"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  id="btn-auth-submit"
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 font-bold text-white tracking-wide transition-all shadow shadow-purple-500/20 cursor-pointer"
-                >
-                  {authMode === "login" ? "Sign In" : "Register and Start Streaking"}
-                </button>
-              </form>
-
-              {/* Mode switch */}
-              <div className="text-center">
-                <span className="text-slate-500 font-sans">
-                  {authMode === "login" ? "Don't have a profile yet? " : "Already study here? "}
-                </span>
-                <button
-                  onClick={() => { setAuthMode(authMode === "login" ? "register" : "login"); setAuthError(null); }}
-                  className="text-purple-400 hover:text-white font-bold transition-all ml-1 underline cursor-pointer"
-                >
-                  {authMode === "login" ? "Register Account" : "Sign In instead"}
-                </button>
-              </div>
-
-              {/* Or watch as guest option */}
-              <div className="relative flex py-2 items-center">
-                <div className="flex-grow border-t border-slate-800"></div>
-                <span className="flex-shrink mx-4 text-slate-500 text-[10px] uppercase font-bold tracking-widest">or</span>
-                <div className="flex-grow border-t border-slate-800"></div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleEnterGuestMode}
-                id="btn-auth-guest"
-                className="w-full py-3 rounded-xl bg-purple-600/10 border border-purple-500/25 hover:bg-purple-600/20 text-purple-300 transition-all font-bold tracking-wider text-xs flex items-center justify-center gap-2 cursor-pointer uppercase"
-              >
-                <Eye className="w-4 h-4 text-purple-400" />
-                Watch in Guest Mode
-              </button>
-
-              {/* Preseeded Demonstration Accounts for fast review */}
-              <div className="pt-4 border-t border-slate-800 space-y-2.5">
-                <h5 className="text-[10px] text-slate-500 font-bold uppercase text-center block">Quick preseed play accounts</h5>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => injectPreseedCredentials(1)}
-                    className="py-1.5 px-2 bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-slate-800 text-slate-400 text-[10px] rounded-lg text-center transition-all cursor-pointer font-sans"
-                  >
-                    Alex's CS profile 💻
-                  </button>
-                  <button
-                    onClick={() => injectPreseedCredentials(2)}
-                    className="py-1.5 px-2 bg-slate-950 hover:bg-slate-850 border border-slate-850 hover:border-slate-800 text-slate-400 text-[10px] rounded-lg text-center transition-all cursor-pointer font-sans"
-                  >
-                    Priya's EE profile ⚡
-                  </button>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        )}
-
-        {/* VIEW 3: MAIN LOGGED-IN SYSTEM VIEWPORTS */}
-        {isLoggedIn && currentUser && (
+        {/* VIEW 2: MAIN SYSTEM VIEWPORTS */}
+        {!showLanding && currentUser && (
           <>
-            {currentUser.isGuest && (
-              <div className="mb-6 p-5 rounded-3xl bg-white/[0.03] border border-white/[0.08] flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left shadow-2xl backdrop-blur-md">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
-                    <Eye className="w-5 h-5 animate-pulse" />
-                  </div>
-                  <div className="space-y-0.5">
-                    <h4 className="text-xs font-black text-white uppercase tracking-wider">Workspace Guest Mode Active</h4>
-                    <p className="text-[11px] text-slate-400 font-sans leading-relaxed">
-                      You are exploring the StudySync environment as a Guest viewer. Create a persistent profile to track long-term streaks and climb the leaderboard!
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={handleLogout}
-                  className="px-4 py-2.5 bg-white text-black hover:bg-slate-200 font-black rounded-xl text-[10px] uppercase tracking-widest whitespace-nowrap cursor-pointer hover:scale-105 transition-all shadow-md"
-                >
-                  Register Profile
-                </button>
-              </div>
-            )}
-
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 py-4">
             
             {/* SIDEBAR NAVIGATION RAIL (3 Cols) */}

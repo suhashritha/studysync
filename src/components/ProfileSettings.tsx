@@ -24,34 +24,18 @@ export default function ProfileSettings({ currentUser, onProfileUpdated }: Profi
 
     setIsSubmitting(true);
     try {
-      if (currentUser?.isGuest) {
-        const guestUpdated: User = {
-          ...currentUser,
-          name,
-          college,
-          branch,
-          year,
-          bio,
-          dailyGoal: Number(dailyGoal),
-        };
-        onProfileUpdated(guestUpdated);
-        alert("🎉 Guest profile updated locally! Register to save permanently.");
-        setIsSubmitting(false);
-        return;
-      }
-
-      const updatedUser = await updateProfileOnServer({
-        userId: currentUser?.id || "user-1",
+      const updated: User = {
+        ...currentUser!,
         name,
         college,
         branch,
         year,
         bio,
-        dailyGoal,
-      });
-
-      onProfileUpdated(updatedUser);
-      alert("🎉 Profile Settings successfully synchronized!");
+        dailyGoal: Number(dailyGoal),
+        isGuest: false // Make it their customized local profile
+      };
+      onProfileUpdated(updated);
+      alert("🎉 Profile updated and saved locally! Your target goal and statistics are preserved.");
     } catch (e) {
       alert("Successfully loaded adjustments into local profile state!");
     } finally {
