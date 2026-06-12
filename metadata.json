@@ -1,0 +1,6 @@
+{
+  "name": "StudySync",
+  "description": "A modern, professional study consistency application with Pomodoro timers, simulated workspace, interactive focus mode, AI assistant, study groups, real-time-like group chats, interactive notebook, and analytical insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
