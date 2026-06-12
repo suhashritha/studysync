@@ -26,12 +26,41 @@ const PRESEED_NOTIFICATIONS = [
   { id: "notif-3", title: "Milestone Accomplished", desc: "Congratulations! You unlocked the 'Consistent Master' tier reward.", timestamp: "Yesterday", read: true }
 ];
 
+const defaultGuestUser: UserType = {
+  id: "guest-user",
+  name: "Guest Student",
+  email: "guest@studysync.edu",
+  college: "Guest Academy",
+  branch: "Cognitive Science",
+  year: "Guest Explorer",
+  streak: 3,
+  longestStreak: 5,
+  todayStudyTime: 15,
+  dailyGoal: 45,
+  totalStudyTime: 120,
+  focusScore: 85,
+  studyHoursByDay: [10, 20, 15, 30, 10, 15, 20],
+  bio: "Watching StudySync workspace as a guest viewer. Register to save persistent metrics!",
+  badges: ["First Session"],
+  isGuest: true
+};
+
 export default function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
-  const [showLanding, setShowLanding] = useState<boolean>(true);
+  const [currentUser, setCurrentUser] = useState<UserType | null>(() => {
+    const savedUser = localStorage.getItem("studysync_user");
+    if (savedUser) {
+      try {
+        return JSON.parse(savedUser);
+      } catch (e) {
+        // Fallback to guest
+      }
+    }
+    return defaultGuestUser;
+  });
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
+  const [showLanding, setShowLanding] = useState<boolean>(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [activeTab, setActiveTab] = useState<string>("dashboard");
-  const [currentUser, setCurrentUser] = useState<UserType | null>(null);
 
   // Authentication states
   const [emailInput, setEmailInput] = useState<string>("");
@@ -53,14 +82,10 @@ export default function App() {
   // Unlockable themes (default, emerald, cosmic)
   const [appTheme, setAppTheme] = useState<string>("default");
 
-  // Load user session from localStorage
+  // On mount notification message
   useEffect(() => {
-    const savedUser = localStorage.getItem("studysync_user");
-    if (savedUser) {
-      const parsed = JSON.parse(savedUser);
-      setCurrentUser(parsed);
-      setIsLoggedIn(true);
-      setShowLanding(false);
+    if (currentUser) {
+      addNotification(`Welcome, ${currentUser.name}!`, `Engage in study zones, draft notebooks, and preserve focus streaks.`);
     }
   }, []);
 
