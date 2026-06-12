@@ -14,6 +14,7 @@ export interface User {
   studyHoursByDay: number[]; // e.g. Mon-Sun (7 items)
   bio?: string;
   badges: string[];
+  isGuest?: boolean;
 }
 
 export interface Group {

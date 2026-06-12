@@ -24,6 +24,22 @@ export default function ProfileSettings({ currentUser, onProfileUpdated }: Profi
 
     setIsSubmitting(true);
     try {
+      if (currentUser?.isGuest) {
+        const guestUpdated: User = {
+          ...currentUser,
+          name,
+          college,
+          branch,
+          year,
+          bio,
+          dailyGoal: Number(dailyGoal),
+        };
+        onProfileUpdated(guestUpdated);
+        alert("🎉 Guest profile updated locally! Register to save permanently.");
+        setIsSubmitting(false);
+        return;
+      }
+
       const updatedUser = await updateProfileOnServer({
         userId: currentUser?.id || "user-1",
         name,

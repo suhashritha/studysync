@@ -1,13 +1,14 @@
 import React from "react";
-import { Users, Brain, Flame, Trophy, Award, BarChart3, ArrowRight, Heart } from "lucide-react";
+import { Users, Brain, Flame, Trophy, Award, BarChart3, ArrowRight, Heart, Eye } from "lucide-react";
 import { motion } from "motion/react";
 
 interface LandingPageProps {
   onGetStarted: () => void;
   onJoinGroup: () => void;
+  onGuestMode?: () => void;
 }
 
-export default function LandingPage({ onGetStarted, onJoinGroup }: LandingPageProps) {
+export default function LandingPage({ onGetStarted, onJoinGroup, onGuestMode }: LandingPageProps) {
   const features = [
     {
       icon: <Users className="w-6 h-6 text-purple-400" />,
@@ -109,6 +110,16 @@ export default function LandingPage({ onGetStarted, onJoinGroup }: LandingPagePr
               Join Study Group
               <Users className="w-4 h-4 text-purple-400" />
             </button>
+            {onGuestMode && (
+              <button
+                onClick={onGuestMode}
+                id="btn-landing-guest-watch"
+                className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-purple-600/10 border border-purple-500/35 hover:bg-purple-600/20 text-purple-300 transition-all font-bold tracking-tight text-sm flex items-center justify-center gap-2 cursor-pointer backdrop-blur-sm"
+              >
+                Watch in Guest Mode
+                <Eye className="w-4 h-4 text-purple-400" />
+              </button>
+            )}
           </div>
         </motion.div>
       </div>

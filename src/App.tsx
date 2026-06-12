@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { 
   Flame, Sparkles, Timer, Users, Brain, BookOpen, 
   Award, Trophy, Settings, Shield, Bell, LogOut, 
-  ChevronRight, Calendar, UserCheck, Play, ArrowRight, Mail, Lock, User, Info, Smartphone 
+  ChevronRight, Calendar, UserCheck, Play, ArrowRight, Mail, Lock, User, Info, Smartphone, Eye 
 } from "lucide-react";
 import { User as UserType } from "./types";
 import { loginUser, registerUser, trackStudyTrack } from "./studyService";
@@ -117,6 +117,32 @@ export default function App() {
     setAuthMode("login");
   };
 
+  const handleEnterGuestMode = () => {
+    const guestUser: UserType = {
+      id: "guest-user",
+      name: "Guest Student",
+      email: "guest@studysync.edu",
+      college: "Guest Academy",
+      branch: "Cognitive Science",
+      year: "Guest Explorer",
+      streak: 3,
+      longestStreak: 5,
+      todayStudyTime: 15,
+      dailyGoal: 45,
+      totalStudyTime: 120,
+      focusScore: 85,
+      studyHoursByDay: [10, 20, 15, 30, 10, 15, 20],
+      bio: "Watching StudySync workspace as a guest viewer. Register to save persistent metrics!",
+      badges: ["First Session"],
+      isGuest: true
+    };
+    saveUserSession(guestUser);
+    setIsLoggedIn(true);
+    setShowLanding(false);
+    setActiveTab("dashboard");
+    addNotification("Guest session loaded!", "You are exploring in Guest Mode. Stream pomodoros or explore notebooks!");
+  };
+
   const addNotification = (title: string, desc: string) => {
     const fresh = {
       id: `notif-${Date.now()}`,
@@ -137,6 +163,17 @@ export default function App() {
   const handleExitFocusOverlay = async (achievedMinutes: number, focusScore: number) => {
     setIsFocusOverlayActive(false);
     if (currentUser) {
+      if (currentUser.isGuest) {
+        const localUpdated = {
+          ...currentUser,
+          todayStudyTime: currentUser.todayStudyTime + achievedMinutes,
+          totalStudyTime: currentUser.totalStudyTime + achievedMinutes,
+          focusScore: Math.round((currentUser.focusScore + focusScore) / 2),
+        };
+        saveUserSession(localUpdated);
+        addNotification(`Session Registered: +${achievedMinutes} mins!`, `Logged with Focus Score ${focusScore}%. Keep consistent!`);
+        return;
+      }
       try {
         // Track stats to server
         const updated = await trackStudyTrack(currentUser.id, achievedMinutes, focusScore);
@@ -320,6 +357,7 @@ export default function App() {
           <LandingPage
             onGetStarted={() => { setShowLanding(false); setAuthMode("login"); }}
             onJoinGroup={() => { setShowLanding(false); setAuthMode("login"); }}
+            onGuestMode={handleEnterGuestMode}
           />
         )}
 
@@ -454,6 +492,23 @@ export default function App() {
                 </button>
               </div>
 
+              {/* Or watch as guest option */}
+              <div className="relative flex py-2 items-center">
+                <div className="flex-grow border-t border-slate-800"></div>
+                <span className="flex-shrink mx-4 text-slate-500 text-[10px] uppercase font-bold tracking-widest">or</span>
+                <div className="flex-grow border-t border-slate-800"></div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleEnterGuestMode}
+                id="btn-auth-guest"
+                className="w-full py-3 rounded-xl bg-purple-600/10 border border-purple-500/25 hover:bg-purple-600/20 text-purple-300 transition-all font-bold tracking-wider text-xs flex items-center justify-center gap-2 cursor-pointer uppercase"
+              >
+                <Eye className="w-4 h-4 text-purple-400" />
+                Watch in Guest Mode
+              </button>
+
               {/* Preseeded Demonstration Accounts for fast review */}
               <div className="pt-4 border-t border-slate-800 space-y-2.5">
                 <h5 className="text-[10px] text-slate-500 font-bold uppercase text-center block">Quick preseed play accounts</h5>
@@ -479,7 +534,30 @@ export default function App() {
 
         {/* VIEW 3: MAIN LOGGED-IN SYSTEM VIEWPORTS */}
         {isLoggedIn && currentUser && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 py-4">
+          <>
+            {currentUser.isGuest && (
+              <div className="mb-6 p-5 rounded-3xl bg-white/[0.03] border border-white/[0.08] flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left shadow-2xl backdrop-blur-md">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
+                    <Eye className="w-5 h-5 animate-pulse" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h4 className="text-xs font-black text-white uppercase tracking-wider">Workspace Guest Mode Active</h4>
+                    <p className="text-[11px] text-slate-400 font-sans leading-relaxed">
+                      You are exploring the StudySync environment as a Guest viewer. Create a persistent profile to track long-term streaks and climb the leaderboard!
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="px-4 py-2.5 bg-white text-black hover:bg-slate-200 font-black rounded-xl text-[10px] uppercase tracking-widest whitespace-nowrap cursor-pointer hover:scale-105 transition-all shadow-md"
+                >
+                  Register Profile
+                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 py-4">
             
             {/* SIDEBAR NAVIGATION RAIL (3 Cols) */}
             <aside className="lg:col-span-3 space-y-4">
@@ -653,6 +731,7 @@ export default function App() {
             </div>
 
           </div>
+          </>
         )}
 
       </main>
